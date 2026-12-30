@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "@immediately-run/wiki-components",
+  "main": "src/index.ts",
+  "components": {
+    "PageLink": {
+      "summary": "A link that finds its page by ID.",
+      "props": { "id": "page-id", "children": "node" }
+    }
+  }
+}
