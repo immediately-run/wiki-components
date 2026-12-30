@@ -27,9 +27,10 @@ See <PageLink id="k7m2p9xq4t">[Stubbed fetch](../lessons/stubbed-fetch.md#why)</
 - **The ID decides.** The link opens the page that has this ID, at the section that the path names.
 - **The ID is in the page's frontmatter**, under any key of the form `x-<tool>-id`, such as
   `x-widger-id` or `x-baton-id`. Capital and small letters count as the same. An ID in a nested key
-  isn't found.
+  isn't found. Quote an ID that YAML would otherwise parse as a number, such as `"007"`.
 - **The path is the fallback.** It is used when no page or more than one has the ID, and when the
-  viewer doesn't know `PageLink`.
+  viewer doesn't know `PageLink`. A bare section link such as `#why` stays on the current page;
+  use a path and section together to link to a section on another page.
 
 [Widger](https://github.com/immediately-run/widger) writes and checks these links. Its
 [rule R-WID-11](https://github.com/immediately-run/widger/blob/main/SPEC.md#3-links) defines them.

@@ -11,27 +11,30 @@ const ID_KEY = /^x-.+-id$/;
 
 const VALID_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
-/** YAML reads an ID such as 1234 as a number. From 2^53, a number no longer says which digits were written. */
-function textOf(value: unknown): string | undefined {
-  if (typeof value === 'string') return value;
-  return Number.isSafeInteger(value) ? String(value) : undefined;
-}
-
 /**
- * The address of the only page under `root` that has this ID, as a link that starts at `root`.
+ * The bundle-rooted address of the only reader-facing page under `root` with this ID.
  * Undefined when no page or more than one has it. IDs that differ only in case are the same.
  */
-export function addressOfPage(pages: Pages, root: string, id: string): string | undefined {
-  if (!VALID_ID.test(id)) return undefined;
+export function addressOfPage(pages: Pages, root: string, id: unknown): string | undefined {
+  if (typeof id !== 'string' || !VALID_ID.test(id)) return undefined;
   const folder = root.endsWith('/') ? root : `${root}/`;
   const wanted = id.toLowerCase();
-  const found = Object.entries(pages).filter(
-    ([path, fields]) =>
-      path.startsWith(folder) &&
-      Object.entries(fields ?? {}).some(([key, value]) => ID_KEY.test(key) && textOf(value)?.toLowerCase() === wanted),
-  );
-  if (found.length !== 1) return undefined;
-  const path = found[0][0].slice(folder.length);
-  // A link can't name a file with these characters, because they end its path.
-  return /[#?]/.test(path) ? undefined : `/${path}`;
+  let match: string | undefined;
+  for (const [key, fields] of Object.entries(pages)) {
+    if (!key.startsWith(folder)) continue;
+    const path = key.slice(folder.length);
+    // Grove indexes layouts and starter files but does not list them as pages.
+    if (!/\.mdx?$/.test(path) || path.split('/').some((part) => part.startsWith('_'))) continue;
+    // A parsed number cannot distinguish an ID like "007" from "7".
+    const hasId = Object.entries(fields ?? {}).some(
+      ([field, value]) => ID_KEY.test(field) && typeof value === 'string' && value.toLowerCase() === wanted,
+    );
+    if (!hasId) continue;
+    if (match !== undefined) return undefined;
+    match = path;
+  }
+  if (match === undefined || /[#?]/.test(match)) return undefined;
+  // Grove rewrites leading /files and legacy /content before the SDK normalizes the path.
+  // Start with a dot segment so the root-relative href reaches the shared resolver intact.
+  return `/./${match}`;
 }

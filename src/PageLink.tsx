@@ -47,13 +47,15 @@ const leavesTheWiki = (href: string): boolean => /^([a-z][a-z0-9+.-]*:|\/\/)/i.t
  */
 export function PageLink({ id = '', children }: Props): ReactNode {
   const pages = useAllMetadata();
-  const { bundleRoot } = use(LinkSpaceContext);
+  const space = use(LinkSpaceContext);
+  const bundleRoot = space.bundleRoot !== undefined ? space.bundleRoot : space.corpusRoot ?? null;
   const address = useMemo(() => (bundleRoot ? addressOfPage(pages, bundleRoot, id) : undefined), [pages, bundleRoot, id]);
   if (address === undefined) return children;
   const links = linksIn(children);
   if (links.length !== 1) return children;
   const { href } = links[0].props;
-  if (leavesTheWiki(href)) return children;
+  // Keep local anchors local: Grove renders a path link to the current page as non-clickable.
+  if (href.startsWith('#') || leavesTheWiki(href)) return children;
   const section = href.indexOf('#');
   return withHref(children, section === -1 ? address : address + href.slice(section));
 }
